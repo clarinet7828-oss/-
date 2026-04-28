@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>교실 자리배정 도우미 PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-active {
+            border-bottom: 3px solid #3b82f6;
+            color: #3b82f6;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .countdown-num {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 0;
+            }
+
+            50% {
+                transform: scale(1.5);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .rotate-180 {
+            transform: rotate(180deg);
+        }
+
+        .seat {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hidden-tab {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1
+                class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500 mb-2">
+                교실 자리배정 도우미</h1>
+            <p class="text-slate-400 text-sm">현대적인 알고리즘 기반의 스마트한 자리 배치 솔루션</p>
+        </header>
+        <!-- 탭 네비게이션 -->
+        <nav class="flex justify-center space-x-8 mb-8 border-b border-slate-700">
+            <button onclick="switchTab('basic')" id="tab-basic"
+                class="pb-3 px-4 font-semibold tab-active transition-all">기본 설정</button>
+            <button onclick="switchTab('advanced')" id="tab-advanced"
+                class="pb-3 px-4 font-semibold text-slate-400 hover:text-white transition-all">고급 설정</button>
+            <button onclick="switchTab('result')" id="tab-result"
+                class="pb-3 px-4 font-semibold text-slate-400 hover:text-white transition-all">배치 결과</button>
+        </nav>
+        <!-- 기본 설정 탭 -->
+        <div id="content-basic" class="tab-content space-y-6 fade-in">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass p-6 rounded-2xl shadow-xl">
+                    <h2 class="text-xl font-bold mb-4 flex items-center"><span class="mr-2">📐</span> 교실 크기 설정</h2>
+                    <div class="flex space-x-4">
+                        <div class="flex-1">
+                            <label class="block text-sm text-slate-400 mb-1">행 (Rows)</label>
+                            <input type="number" id="rows" value="5"
+                                class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm text-slate-400 mb-1">열 (Columns)</label>
+                            <input type="number" id="cols" value="6"
+                                class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+                <div class="glass p-6 rounded-2xl shadow-xl">
+                    <h2 class="text-xl font-bold mb-4 flex items-center"><span class="mr-2">📁</span> 데이터 관리</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="saveConfig()"
+                            class="flex-1 bg-slate-700 hover:bg-slate-600 p-2 rounded-lg transition-colors">설정 저장
+                            (JSON)</button>
+                        <button onclick="document.getElementById('fileInput').click()"
+                            class="flex-1 bg-slate-700 hover:bg-slate-600 p-2 rounded-lg transition-colors">설정
+                            불러오기</button>
+                        <input type="file" id="fileInput" class="hidden" accept=".json" onchange="loadConfig(event)">
+                    </div>
+                </div>
+            </div>
+            <div class="glass p-6 rounded-2xl shadow-xl">
+                <h2 class="text-xl font-bold mb-4 flex items-center"><span class="mr-2">👥</span> 학생 목록 관리</h2>
+                <div class="flex space-x-2 mb-4">
+                    <input type="text" id="newStudentName" placeholder="학생 이름 입력"
+                        class="flex-1 bg-slate-800 border border-slate-600 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <select id="newStudentPref"
+                        class="bg-slate-800 border border-slate-600 rounded-lg p-2 outline-none">
+                        <option value="normal">보통</option>
+                        <option value="front">앞자리</option>
+                        <option value="back">뒷자리</option>
+                    </select>
+                    <button onclick="addStudent()"
+                        class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-lg font-bold transition-all transform active:scale-95">추가</button>
+                </div>
+                <div id="studentList"
+                    class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                    <!-- 학생 카드가 여기 추가됨 -->
+                </div>
+            </div>
+            <div class="text-center pt-4">
+                <button onclick="startSeatingProcess()"
+                    class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-12 py-4 rounded-full text-2xl font-black shadow-lg hover:shadow-blue-500/20 transition-all transform hover:scale-105 active:scale-95">
+                    자리 배치 실행 🚀
+                </button>
+            </div>
+        </div>
+        <!-- 고급 설정 탭 -->
+        <div id="content-advanced" class="tab-content space-y-6 fade-in hidden">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass p-6 rounded-2xl shadow-xl col-span-1">
+                    <h2 class="text-xl font-bold mb-4 flex items-center text-pink-400"><span class="mr-2">📌</span> 고정석
+                        설정</h2>
+                    <div class="space-y-3">
+                        <select id="fixedStudent"
+                            class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2"></select>
+                        <div class="flex space-x-2">
+                            <input type="number" id="fixedRow" placeholder="행"
+                                class="w-1/2 bg-slate-800 border border-slate-600 rounded-lg p-2">
+                            <input type="number" id="fixedCol" placeholder="열"
+                                class="w-1/2 bg-slate-800 border border-slate-600 rounded-lg p-2">
+                        </div>
+                        <button onclick="addFixedSeat()"
+                            class="w-full bg-pink-600 hover:bg-pink-500 p-2 rounded-lg font-bold transition-colors">고정석
+                            등록</button>
+                    </div>
+                    <div id="fixedSeatList" class="mt-4 space-y-2"></div>
+                </div>
+                <div class="glass p-6 rounded-2xl shadow-xl col-span-1">
+                    <h2 class="text-xl font-bold mb-4 flex items-center text-red-400"><span class="mr-2">🚫</span> 피해야 할
+                        짝</h2>
+                    <div class="space-y-3">
+                        <select id="avoid1" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2"></select>
+                        <select id="avoid2" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-2"></select>
+                        <button onclick="addAvoidPair()"
+                            class="w-full bg-red-600 hover:bg-red-500 p-2 rounded-lg font-bold transition-colors">등록하기</button>
+                    </div>
+                    <div id="avoidPairList" class="mt-4 space-y-2 text-sm text-slate-300"></div>
+                </div>
+                <div class="glass p-6 rounded-2xl shadow-xl col-span-1">
+                    <h2 class="text-xl font-bold mb-4 flex items-center text-orange-400"><span class="mr-2">📍</span> 영역
+                        설정</h2>
+                    <p class="text-xs text-slate-400 mb-4">자동 영역: 앞/뒤 1/3씩 할당</p>
+                    <div id="areaPreview" class="grid gap-1 mb-4"></div>
+                    <button onclick="visualizeAreas()"
+                        class="w-full bg-orange-600 hover:bg-orange-500 p-2 rounded-lg font-bold transition-colors mb-2">교실
+                        미리보기 갱신</button>
+                    <div class="flex items-center text-xs space-x-4 justify-center">
+                        <span class="flex items-center">
+                            <div class="w-3 h-3 bg-orange-500 mr-1 rounded-sm"></div>앞
+                        </span>
+                        <span class="flex items-center">
+                            <div class="w-3 h-3 bg-sky-500 mr-1 rounded-sm"></div>뒤
+                        </span>
+                        <span class="flex items-center">
+                            <div class="w-3 h-3 bg-pink-500 mr-1 rounded-sm"></div>고정
+                        </span>
+                        <span class="flex items-center">
+                            <div class="w-3 h-3 bg-slate-600 mr-1 rounded-sm"></div>일반
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 결과 탭 -->
+        <div id="content-result" class="tab-content space-y-6 fade-in hidden">
+            <div class="glass p-6 rounded-2xl shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div class="flex items-center space-x-4">
+                        <label class="text-sm">셀 크기</label>
+                        <input type="range" id="cellSize" min="60" max="200" value="100" class="w-32"
+                            oninput="renderResult()">
+                        <label class="text-sm">글꼴</label>
+                        <input type="range" id="fontSize" min="12" max="24" value="16" class="w-32"
+                            oninput="renderResult()">
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="toggleRotate()"
+                            class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm">🔄 180도 회전</button>
+                        <button onclick="toggleMaskMode()" id="maskBtn"
+                            class="bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm">🎭 마스크 모드</button>
+                        <button onclick="exportToExcel()"
+                            class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-sm font-bold">📥 엑셀
+                            내보내기</button>
+                        <button onclick="startSeatingProcess()"
+                            class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-bold">♻️ 다시
+                            배치</button>
+                    </div>
+                </div>
+                <div class="overflow-auto bg-slate-900 rounded-xl p-8 border border-slate-800 flex justify-center">
+                    <div id="resultGrid" class="grid gap-4 transition-transform duration-500"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 카운트다운 모달 -->
+    <div id="countdownModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 hidden">
+        <div id="countdownValue" class="text-9xl font-black text-white countdown-num">3</div>
+    </div>
+    <!-- 알림 메시지 -->
+    <div id="toast"
+        class="fixed bottom-8 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full glass shadow-2xl transition-all opacity-0 translate-y-10 pointer-events-none z-50">
+    </div>
+    <script>
+        // --- 상태 관리 ---
+        let students = [];
+        let fixedSeats = []; // [{ name, r, c }]
+        let avoidPairs = []; // [[name1, name2]]
+        let currentTab = 'basic';
+        let advancedVisible = true;
+        let isRotated = false;
+        let isMaskMode = false;
+        let revealedCells = new Set();
+        let arrangement = []; // [[name, name, ...]]
+        let selectedSeat = null;
+        const colors = {
+            front: 'bg-orange-500',
+            back: 'bg-sky-500',
+            fixed: 'bg-pink-500',
+            normal: 'bg-slate-600'
+        };
+        // --- 초기화 및 UI 제어 ---
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`content-${tab}`).classList.remove('hidden');
+
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-slate-400');
+            });
+            document.getElementById(`tab-${tab}`).classList.add('tab-active');
+            document.getElementById(`tab-${tab}`).classList.remove('text-slate-400');
+
+            currentTab = tab;
+            if (tab === 'advanced') {
+                updateAdvancedUI();
+                visualizeAreas();
+            }
+        }
+        // Ctrl + F8 숨김 기능
+        window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'F8') {
+                advancedVisible = !advancedVisible;
+                const tab = document.getElementById('tab-advanced');
+                if (advancedVisible) {
+                    tab.classList.remove('hidden-tab');
+                    showToast("고급 설정 탭이 표시됩니다.");
+                } else {
+                    tab.classList.add('hidden-tab');
+                    if (currentTab === 'advanced') switchTab('basic');
+                    showToast("고급 설정 탭이 숨겨졌습니다.");
+                }
+            }
+        });
+        // --- 학생 관리 ---
+        function addStudent() {
+            const nameInput = document.getElementById('newStudentName');
+            const prefInput = document.getElementById('newStudentPref');
+            const name = nameInput.value.trim();
+
+            if (!name) return;
+            if (students.find(s => s.name === name)) {
+                showToast("이미 존재하는 이름입니다.");
+                return;
+            }
+            students.push({ name, preference: prefInput.value });
+            nameInput.value = '';
+            renderStudentList();
+            updateAdvancedUI();
+        }
+        function removeStudent(name) {
+            students = students.filter(s => s.name !== name);
+            fixedSeats = fixedSeats.filter(f => f.name !== name);
+            avoidPairs = avoidPairs.filter(p => !p.includes(name));
+            renderStudentList();
+            updateAdvancedUI();
+        }
+        function renderStudentList() {
+            const container = document.getElementById('studentList');
+            container.innerHTML = students.map(s => `
+                <div class="bg-slate-800 p-2 rounded-lg flex flex-col justify-between group">
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="font-bold text-sm truncate" title="${s.name}">${s.name}</span>
+                        <button onclick="removeStudent('${s.name}')" class="text-slate-500 hover:text-red-400 text-xs">✕</button>
+                    </div>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded ${s.preference === 'front' ? 'bg-orange-500/20 text-orange-400' : s.preference === 'back' ? 'bg-sky-500/20 text-sky-400' : 'bg-slate-700 text-slate-400'} self-start">
+                        ${s.preference === 'front' ? '앞' : s.preference === 'back' ? '뒤' : '보통'}
+                    </span>
+                </div>
+            `).join('');
+        }
+        // --- 고급 설정 ---
+        function updateAdvancedUI() {
+            const selectors = ['fixedStudent', 'avoid1', 'avoid2'];
+            selectors.forEach(id => {
+                const el = document.getElementById(id);
+                el.innerHTML = '<option value="">학생 선택</option>' +
+                    students.map(s => `<option value="${s.name}">${s.name}</option>`).join('');
+            });
+            const fixedList = document.getElementById('fixedSeatList');
+            fixedList.innerHTML = fixedSeats.map((f, i) => `
+                <div class="flex justify-between text-xs bg-pink-500/10 p-2 rounded border border-pink-500/30">
+                    <span>${f.name} (${f.r}, ${f.c})</span>
+                    <button onclick="fixedSeats.splice(${i}, 1); updateAdvancedUI(); visualizeAreas();" class="text-pink-400">삭제</button>
+                </div>
+            `).join('');
+            const avoidList = document.getElementById('avoidPairList');
+            avoidList.innerHTML = avoidPairs.map((p, i) => `
+                <div class="flex justify-between text-xs bg-red-500/10 p-2 rounded border border-red-500/30">
+                    <span>${p[0]} ↔ ${p[1]}</span>
+                    <button onclick="avoidPairs.splice(${i}, 1); updateAdvancedUI();" class="text-red-400">삭제</button>
+                </div>
+            `).join('');
+        }
+        function addFixedSeat() {
+            const name = document.getElementById('fixedStudent').value;
+            const r = parseInt(document.getElementById('fixedRow').value);
+            const c = parseInt(document.getElementById('fixedCol').value);
+            const maxR = parseInt(document.getElementById('rows').value);
+            const maxC = parseInt(document.getElementById('cols').value);
+            if (!name || isNaN(r) || isNaN(c)) return;
+            if (r < 1 || r > maxR || c < 1 || c > maxC) {
+                showToast("교실 범위를 벗어난 좌표입니다.");
+                return;
+            }
+            if (fixedSeats.find(f => (f.r === r && f.c === c) || f.name === name)) {
+                showToast("이미 등록된 자리 혹은 학생입니다.");
+                return;
+            }
+            fixedSeats.push({ name, r, c });
+            updateAdvancedUI();
+            visualizeAreas();
+        }
+        function addAvoidPair() {
+            const n1 = document.getElementById('avoid1').value;
+            const n2 = document.getElementById('avoid2').value;
+            if (!n1 || !n2 || n1 === n2) return;
+            if (avoidPairs.find(p => p.includes(n1) && p.includes(n2))) return;
+            avoidPairs.push([n1, n2]);
+            updateAdvancedUI();
+        }
+        function visualizeAreas() {
+            const r = parseInt(document.getElementById('rows').value);
+            const c = parseInt(document.getElementById('cols').value);
+            const container = document.getElementById('areaPreview');
+            container.style.gridTemplateColumns = `repeat(${c}, minmax(0, 1fr))`;
+
+            let html = '';
+            const frontBoundary = Math.ceil(r / 3);
+            const backBoundary = r - Math.floor(r / 3);
+            for (let i = 1; i <= r; i++) {
+                for (let j = 1; j <= c; j++) {
+                    const isFixed = fixedSeats.find(f => f.r === i && f.c === j);
+                    let colorClass = colors.normal;
+                    if (isFixed) colorClass = colors.fixed;
+                    else if (i <= frontBoundary) colorClass = colors.front;
+                    else if (i > backBoundary) colorClass = colors.back;
+
+                    html += `<div class="aspect-square rounded-sm ${colorClass} opacity-60"></div>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+        // --- 배치 알고리즘 (Backtracking) ---
+        function startSeatingProcess() {
+            const r = parseInt(document.getElementById('rows').value);
+            const c = parseInt(document.getElementById('cols').value);
+            if (students.length > r * c) {
+                showToast(`학생 수(${students.length})가 자리 수(${r * c})보다 많습니다.`);
+                return;
+            }
+            playCountdown(() => {
+                const result = runAlgorithm();
+                if (result) {
+                    arrangement = result;
+                    revealedCells.clear();
+                    switchTab('result');
+                    renderResult();
+                } else {
+                    showToast("제약 조건을 만족하는 배치가 불가능합니다.");
+                    switchTab('advanced');
+                }
+            });
+        }
+        function runAlgorithm() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+            const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+
+            // 1. 고정석 채우기
+            for (const f of fixedSeats) {
+                grid[f.r - 1][f.c - 1] = f.name;
+            }
+            // 2. 남은 학생 리스트업 및 셔플
+            const assignedNames = new Set(fixedSeats.map(f => f.name));
+            const remainingStudents = students.filter(s => !assignedNames.has(s.name));
+            shuffleArray(remainingStudents);
+            // 3. 백트래킹 실행
+            const frontBoundary = Math.ceil(rows / 3);
+            const backBoundary = rows - Math.floor(rows / 3);
+            if (solve(0, remainingStudents, grid, rows, cols, frontBoundary, backBoundary)) {
+                return grid;
+            }
+            return null;
+        }
+        function solve(idx, studentList, grid, rows, cols, frontBound, backBound) {
+            if (idx === studentList.length) return true;
+            const student = studentList[idx];
+            const possibleSlots = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (grid[r][c] === null) {
+                        // 제약 조건 체크 1: 구역 선호도
+                        if (student.preference === 'front' && r >= frontBound) continue;
+                        if (student.preference === 'back' && r < backBound) continue;
+
+                        // 제약 조건 체크 2: 피해야 할 짝
+                        if (!checkAvoid(student.name, r, c, grid, rows, cols)) continue;
+                        possibleSlots.push({ r, c });
+                    }
+                }
+            }
+            // 슬롯도 셔플하여 랜덤성 확보
+            shuffleArray(possibleSlots);
+            for (const slot of possibleSlots) {
+                grid[slot.r][slot.c] = student.name;
+                if (solve(idx + 1, studentList, grid, rows, cols, frontBound, backBound)) return true;
+                grid[slot.r][slot.c] = null;
+            }
+            return false;
+        }
+        function checkAvoid(name, r, c, grid, rows, cols) {
+            const forbidden = avoidPairs.filter(p => p.includes(name)).map(p => p[0] === name ? p[1] : p[0]);
+            if (forbidden.length === 0) return true;
+            // 8방향 인접 체크
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    if (i === 0 && j === 0) continue;
+                    const nr = r + i, nc = c + j;
+                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                        if (forbidden.includes(grid[nr][nc])) return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // --- 결과 렌더링 및 인터랙션 ---
+        function renderResult() {
+            const container = document.getElementById('resultGrid');
+            const cellSize = document.getElementById('cellSize').value;
+            const fontSize = document.getElementById('fontSize').value;
+            const rows = arrangement.length;
+            const cols = arrangement[0].length;
+            container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+            if (isRotated) container.classList.add('rotate-180');
+            else container.classList.remove('rotate-180');
+            let html = '';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const name = arrangement[r][c] || '';
+                    const isRevealed = revealedCells.has(`${r}-${c}`) || !isMaskMode;
+                    const isFixed = fixedSeats.some(f => f.r === r + 1 && f.c === c + 1);
+                    const isSelected = selectedSeat && selectedSeat.r === r && selectedSeat.c === c;
+                    html += `
+                        <div 
+                            onclick="handleSeatClick(${r}, ${c})"
+                            class="seat relative rounded-xl flex items-center justify-center font-bold shadow-lg cursor-pointer overflow-hidden
+                            ${isRevealed ? 'bg-slate-800 border-2 border-slate-700' : 'bg-blue-600 hover:bg-blue-500'}
+                            ${isSelected ? 'ring-4 ring-yellow-400 scale-105 z-10' : ''}
+                            ${isFixed && isRevealed ? 'border-pink-500/50 text-pink-300' : ''}"
+                            style="width: ${cellSize}px; height: ${cellSize}px; font-size: ${fontSize}px;"
+                        >
+                            <div class="transition-opacity duration-300 ${isRevealed ? 'opacity-100' : 'opacity-0'} ${isRotated ? 'rotate-180' : ''}">
+                                ${name || '<span class="text-slate-600">빈자리</span>'}
+                            </div>
+                            ${!isRevealed ? '<div class="absolute inset-0 flex items-center justify-center text-white/50 text-xs">CLICK</div>' : ''}
+                            ${isFixed ? '<div class="absolute top-1 right-1 w-2 h-2 bg-pink-500 rounded-full"></div>' : ''}
+                        </div>
+                    `;
+                }
+            }
+            container.innerHTML = html;
+        }
+        function handleSeatClick(r, c) {
+            if (isMaskMode && !revealedCells.has(`${r}-${c}`)) {
+                revealedCells.add(`${r}-${c}`);
+                renderResult();
+                return;
+            }
+            const name = arrangement[r][c];
+            if (!name) return;
+            const isFixed = fixedSeats.some(f => f.r === r + 1 && f.c === c + 1);
+            if (isFixed) {
+                showToast("고정석은 이동할 수 없습니다.");
+                return;
+            }
+            if (!selectedSeat) {
+                selectedSeat = { r, c };
+                renderResult();
+            } else {
+                // 스왑
+                const temp = arrangement[r][c];
+                arrangement[r][c] = arrangement[selectedSeat.r][selectedSeat.c];
+                arrangement[selectedSeat.r][selectedSeat.c] = temp;
+                selectedSeat = null;
+                renderResult();
+                showToast("자리가 교체되었습니다.");
+            }
+        }
+        function toggleRotate() { isRotated = !isRotated; renderResult(); }
+        function toggleMaskMode() {
+            isMaskMode = !isMaskMode;
+            const btn = document.getElementById('maskBtn');
+            btn.classList.toggle('bg-blue-600');
+            btn.textContent = isMaskMode ? '🎭 마스크 끄기' : '🎭 마스크 모드';
+            renderResult();
+        }
+        // --- 카운트다운 & 사운드 ---
+        function playCountdown(callback) {
+            const modal = document.getElementById('countdownModal');
+            const val = document.getElementById('countdownValue');
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+            function beep(freq, duration) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            }
+            modal.classList.remove('hidden');
+            let count = 3;
+            val.textContent = count;
+            beep(440, 0.5);
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    val.textContent = count;
+                    beep(440, 0.5);
+                } else if (count === 0) {
+                    val.textContent = "START!";
+                    beep(880, 0.8);
+                } else {
+                    clearInterval(timer);
+                    modal.classList.add('hidden');
+                    callback();
+                }
+            }, 1000);
+        }
+        // --- 데이터 관리 (Save/Load/Excel) ---
+        function saveConfig() {
+            const config = {
+                rows: document.getElementById('rows').value,
+                cols: document.getElementById('cols').value,
+                students,
+                fixedSeats,
+                avoidPairs
+            };
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `자리배정_설정_${new Date().toLocaleDateString()}.json`;
+            a.click();
+        }
+        function loadConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const config = JSON.parse(e.target.result);
+                    document.getElementById('rows').value = config.rows;
+                    document.getElementById('cols').value = config.cols;
+                    students = config.students || [];
+                    fixedSeats = config.fixedSeats || [];
+                    avoidPairs = config.avoidPairs || [];
+                    renderStudentList();
+                    updateAdvancedUI();
+                    visualizeAreas();
+                    showToast("설정을 성공적으로 불러왔습니다.");
+                } catch (err) {
+                    showToast("파일 형식이 잘못되었습니다.");
+                }
+            };
+            reader.readAsText(file);
+        }
+        function exportToExcel() {
+            let csv = "\uFEFF"; // UTF-8 BOM
+            arrangement.forEach(row => {
+                csv += row.map(name => `"${name || ''}"`).join(",") + "\n";
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `자리배정_결과_${new Date().toLocaleDateString()}.csv`;
+            link.click();
+        }
+        // --- 헬퍼 함수 ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-10');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-10'), 3000);
+        }
+        // 초기 렌더링
+        renderStudentList();
+    </script>
+</body>
+
+</html>
